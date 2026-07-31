@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String         @id @default(cuid())
+  email                 String         @unique
+  passwordHash          String
+  name                  String?
+  role                  String         @default("BUYER")
+  companyName           String?
+  profilePhoto          String?
+  lastLoginAt           DateTime?
+  notifyReports         Boolean        @default(true)
+  notifyCalls           Boolean        @default(true)
+  notifyWeekly          Boolean        @default(true)
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  sessions              Session[]
+  notifications         Notification[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+model Call {
+  id            String     @id @default(cuid())
+  callId        String     @unique
+  phoneNumber   String
+  campaign      String
+  direction     String     @default("Inbound")
+  timestamp     DateTime
+  duration      Int
+  waitTime      Int?
+  connectedTime Int?
+  status        String
+  buyer         String?
+  agent         String?
+  state         String?
+  areaCode      String?
+  recordingUrl  String?
+  disposition   String?
+  revenue       Float?
+  metadata      String?
+  createdAt     DateTime   @default(now())
+  notes         CallNote[]
+
+  @@index([phoneNumber])
+  @@index([timestamp])
+  @@index([campaign])
+  @@index([direction])
+  @@index([status])
+  @@index([state])
+}
+
+model CallNote {
+  id        String   @id @default(cuid())
+  callId    String
+  call      Call     @relation(fields: [callId], references: [id], onDelete: Cascade)
+  content   String
+  author    String
+  createdAt DateTime @default(now())
+}
+
+model Report {
+  id                String   @id @default(cuid())
+  reportId          String   @unique
+  generatedBy       String
+  generatedAt       DateTime
+  generationTimeMs  Int
+  callCount         Int
+  campaigns         String
+  summaryStats      String
+  sha256Hash        String
+  verificationToken String   @unique
+  createdAt         DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
